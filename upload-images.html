@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Upload Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 22px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f0ff;
+        }
+
+        .upload-area.drag-over {
+            border-color: #764ba2;
+            background: #e8e8ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-area p {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-area .highlight {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.3s;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            background: #764ba2;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            margin-left: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        textarea,
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin-top: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .url-input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .url-input-group input {
+            flex: 1;
+        }
+
+        .url-input-group button {
+            padding: 12px 20px;
+        }
+
+        .upload-progress {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .uploaded-images {
+            margin-top: 30px;
+        }
+
+        .uploaded-images h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .image-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #ddd;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .image-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .image-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .image-card-info {
+            padding: 10px;
+        }
+
+        .image-name {
+            font-size: 12px;
+            color: #555;
+            font-weight: 600;
+            word-break: break-word;
+            margin-bottom: 8px;
+        }
+
+        .image-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .image-actions button {
+            flex: 1;
+            padding: 6px;
+            font-size: 11px;
+            margin: 0;
+        }
+
+        .btn-copy {
+            background: #28a745;
+        }
+
+        .btn-copy:hover {
+            background: #218838;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+        }
+
+        .btn-delete:hover {
+            background: #c82333;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            background: white;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 Image Upload Manager</h1>
+            <p>Upload images for your products and get URLs</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Upload Card -->
+            <div class="card">
+                <h2>Upload Images</h2>
+                
+                <div class="info-box">
+                    💡 Drag & drop images or click to select. Supports JPG, PNG, GIF
+                </div>
+
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📤</div>
+                    <p>Drag images here or <span class="highlight">click to browse</span></p>
+                    <input type="file" id="fileInput" multiple accept="image/*">
+                </div>
+
+                <div class="upload-progress" id="uploadProgress">
+                    <p style="margin-bottom: 10px; color: #666;">Uploading...</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill">0%</div>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="document.getElementById('fileInput').click()">Choose Images</button>
+                <button class="btn btn-secondary" onclick="clearAllImages()">Clear All</button>
+            </div>
+
+            <!-- URL Manager Card -->
+            <div class="card">
+                <h2>Image URL</h2>
+                
+                <div class="info-box">
+                    📋 Paste or generate image URLs. Copy to use in your products.
+                </div>
+
+                <div class="form-group">
+                    <label>Image Preview</label>
+                    <div id="previewContainer" style="background: #f8f9fa; border-radius: 8px; padding: 20px; text-align: center;">
+                        <p style="color: #999;">No image selected</p>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Image URL</label>
+                    <div class="url-input-group">
+                        <textarea id="imageUrl" placeholder="Paste or paste image URL here..."></textarea>
+                    </div>
+                    <div id="urlStatus" style="font-size: 12px; margin-top: 8px; color: #666;"></div>
+                </div>
+
+                <div class="form-group">
+                    <button class="btn" onclick="copyImageUrl()">📋 Copy URL</button>
+                    <button class="btn btn-secondary" onclick="previewUrl()">👁️ Preview</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Uploaded Images Section -->
+        <div class="card">
+            <h2>📁 Your Images</h2>
+            
+            <div class="uploaded-images">
+                <div class="image-grid" id="imageGrid">
+                    <p style="grid-column: 1/-1; text-align: center; color: #999; padding: 40px;">No images uploaded yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Local image storage
+        let uploadedImages = JSON.parse(localStorage.getItem('uploadedImages')) || [];
+
+        // Upload area events
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            Array.from(files).forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    
+                    reader.onload = (e) => {
+                        const image = {
+                            id: Date.now() + Math.random(),
+                            name: file.name,
+                            data: e.target.result,
+                            size: file.size,
+                            type: file.type,
+                            uploadedAt: new Date().toLocaleString()
+                        };
+                        
+                        uploadedImages.push(image);
+                        localStorage.setItem('uploadedImages', JSON.stringify(uploadedImages));
+                        renderImages();
+                        
+                        // Show preview
+                        document.getElementById('previewContainer').innerHTML = `
+                            <img src="${image.data}" class="preview-image" alt="${image.name}" style="max-height: 300px;">
+                            <p style="margin-top: 10px; color: #666; font-size: 12px;">${image.name}</p>
+                        `;
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function renderImages() {
+            const grid = document.getElementById('imageGrid');
+            
+            if (uploadedImages.length === 0) {
+                grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #999; padding: 40px;">No images uploaded yet</p>';
+                return;
+            }
+
+            grid.innerHTML = uploadedImages.map((img, index) => `
+                <div class="image-card">
+                    <img src="${img.data}" alt="${img.name}" onclick="selectImage(${index})">
+                    <div class="image-card-info">
+                        <div class="image-name">${img.name}</div>
+                        <div class="image-actions">
+                            <button class="btn-copy" onclick="useImage(${index})">Use</button>
+                            <button class="btn-delete" onclick="deleteImage(${index})">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectImage(index) {
+            const img = uploadedImages[index];
+            document.getElementById('previewContainer').innerHTML = `
+                <img src="${img.data}" class="preview-image" alt="${img.name}" style="max-height: 300px;">
+                <p style="margin-top: 10px; color: #666; font-size: 12px;">${img.name}</p>
+            `;
+        }
+
+        function useImage(index) {
+            const img = uploadedImages[index];
+            document.getElementById('imageUrl').value = img.data;
+            document.getElementById('urlStatus').textContent = '✅ Image data URL set (Base64 encoded)';
+            document.getElementById('urlStatus').style.color = '#28a745';
+        }
+
+        function deleteImage(index) {
+            if (confirm('Delete this image?')) {
+                uploadedImages.splice(index, 1);
+                localStorage.setItem('uploadedImages', JSON.stringify(uploadedImages));
+                renderImages();
+                document.getElementById('previewContainer').innerHTML = '<p style="color: #999;">No image selected</p>';
+            }
+        }
+
+        function clearAllImages() {
+            if (confirm('Delete all images? This cannot be undone.')) {
+                uploadedImages = [];
+                localStorage.setItem('uploadedImages', JSON.stringify(uploadedImages));
+                renderImages();
+                document.getElementById('previewContainer').innerHTML = '<p style="color: #999;">No image selected</p>';
+            }
+        }
+
+        function copyImageUrl() {
+            const url = document.getElementById('imageUrl').value;
+            if (!url) {
+                alert('❌ No URL to copy');
+                return;
+            }
+
+            navigator.clipboard.writeText(url).then(() => {
+                alert('✅ Image URL copied to clipboard!');
+            }).catch(() => {
+                alert('❌ Failed to copy');
+            });
+        }
+
+        function previewUrl() {
+            const url = document.getElementById('imageUrl').value;
+            if (!url) {
+                alert('❌ Please paste a URL first');
+                return;
+            }
+
+            if (url.startsWith('data:image')) {
+                // Already a data URL
+                document.getElementById('previewContainer').innerHTML = `
+                    <img src="${url}" class="preview-image" style="max-height: 300px;">
+                `;
+            } else {
+                // Check if it's a valid URL
+                try {
+                    new URL(url);
+                    document.getElementById('previewContainer').innerHTML = `
+                        <img src="${url}" class="preview-image" alt="Preview" style="max-height: 300px;" onerror="alert('❌ Image failed to load from URL')">
+                    `;
+                } catch {
+                    alert('❌ Invalid URL format');
+                }
+            }
+        }
+
+        // URL validation
+        document.getElementById('imageUrl').addEventListener('input', function() {
+            const status = document.getElementById('urlStatus');
+            if (this.value) {
+                if (this.value.startsWith('data:image')) {
+                    status.textContent = '✅ Valid Base64 image data';
+                    status.style.color = '#28a745';
+                } else {
+                    try {
+                        new URL(this.value);
+                        status.textContent = '✅ Valid URL format';
+                        status.style.color = '#28a745';
+                    } catch {
+                        status.textContent = '❌ Invalid URL format';
+                        status.style.color = '#dc3545';
+                    }
+                }
+            } else {
+                status.textContent = '';
+            }
+        });
+
+        // Initial render
+        renderImages();
+    </script>
+</body>
+</html>

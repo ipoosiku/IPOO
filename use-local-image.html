@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Use Local Image</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        .image-preview {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            max-height: 500px;
+        }
+
+        .image-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .image-info p {
+            margin-bottom: 8px;
+        }
+
+        .image-info strong {
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        .btn-secondary {
+            background: #28a745;
+        }
+
+        .btn-secondary:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .image-name {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖼️ Your Local Image</h1>
+
+        <div class="info-box">
+            ✅ Image found in your IPOO_Complete/image/ folder
+        </div>
+
+        <div class="image-preview">
+            <img id="imagePreview" src="" alt="Local Image">
+            <p class="image-name" id="imageName"></p>
+        </div>
+
+        <div class="image-info">
+            <p><strong>📁 Image File:</strong> <span id="fileName"></span></p>
+            <p><strong>📊 Format:</strong> <span id="fileFormat"></span></p>
+            <p><strong>💾 Size:</strong> <span id="fileSize"></span></p>
+            <p><strong>🔗 Type:</strong> Data URL (Base64 encoded)</p>
+        </div>
+
+        <h2 style="color: #333; margin-bottom: 15px;">Image Data URL</h2>
+        <textarea id="imageUrl" readonly></textarea>
+
+        <div class="button-group">
+            <button class="btn-secondary" onclick="copyImageUrl()">📋 Copy URL</button>
+            <button onclick="useInImageManager()">🎯 Use in Image Manager</button>
+            <button class="btn-danger" onclick="downloadImage()">⬇️ Download Image</button>
+        </div>
+
+        <div class="success-message" id="successMessage">
+            ✅ Image URL copied to clipboard!
+        </div>
+    </div>
+
+    <script>
+        // Image file path relative to this HTML file
+        const imagePath = 'image/ChatGPT Image Jan 11, 2026, 04_07_55 PM.png';
+        const fileName = 'ChatGPT Image Jan 11, 2026, 04_07_55 PM.png';
+
+        // Load image
+        fetch(imagePath)
+            .then(response => response.blob())
+            .then(blob => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    
+                    // Display preview
+                    document.getElementById('imagePreview').src = dataUrl;
+                    document.getElementById('imageName').textContent = fileName;
+                    
+                    // Display URL
+                    document.getElementById('imageUrl').value = dataUrl;
+                    
+                    // Display info
+                    document.getElementById('fileName').textContent = fileName;
+                    document.getElementById('fileFormat').textContent = 'PNG';
+                    document.getElementById('fileSize').textContent = formatFileSize(blob.size);
+                };
+                reader.readAsDataURL(blob);
+            })
+            .catch(error => {
+                document.getElementById('imagePreview').alt = 'Failed to load image';
+                console.error('Error loading image:', error);
+                alert('❌ Failed to load image. Make sure the file path is correct.');
+            });
+
+        function copyImageUrl() {
+            const url = document.getElementById('imageUrl').value;
+            if (!url) {
+                alert('❌ Image URL not loaded yet');
+                return;
+            }
+
+            navigator.clipboard.writeText(url).then(() => {
+                const message = document.getElementById('successMessage');
+                message.classList.add('show');
+                setTimeout(() => message.classList.remove('show'), 3000);
+            }).catch(() => {
+                alert('❌ Failed to copy to clipboard');
+            });
+        }
+
+        function useInImageManager() {
+            const url = document.getElementById('imageUrl').value;
+            if (!url) {
+                alert('❌ Image URL not loaded yet');
+                return;
+            }
+
+            // Store in localStorage and redirect to image manager
+            localStorage.setItem('pendingImageUrl', url);
+            localStorage.setItem('pendingImageName', fileName);
+            
+            window.location.href = 'image-manager.html';
+        }
+
+        function downloadImage() {
+            const url = document.getElementById('imageUrl').value;
+            if (!url) {
+                alert('❌ Image not loaded yet');
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            link.click();
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+    </script>
+</body>
+</html>

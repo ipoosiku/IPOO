@@ -1,0 +1,474 @@
+/* ==========================================
+   APP CONTROLLER - Main Application Logic
+   ========================================== */
+
+class App {
+  constructor() {
+    this.init();
+  }
+  
+  init() {
+    this.setupEventListeners();
+    this.setupRouter();
+    this.loadInitialData();
+    this.initTimers();
+  }
+  
+  setupRouter() {
+    // Subscribe to router changes
+    router.subscribe((state) => {
+      this.updateUI(state);
+    });
+    
+    // Subscribe to store changes
+    store.subscribe((state) => {
+      this.updateCartBadge(state.cart.totalItems);
+      this.showToast(state.ui.toast);
+    });
+  }
+  
+  setupEventListeners() {
+    // Back button
+    document.querySelector('.screen-header-back').addEventListener('click', () => {
+      router.back();
+    });
+    
+    // Auth Screens
+    this.setupAuthScreens();
+    
+    // Home Screen
+    this.setupHomeScreen();
+    
+    // Cart Screen
+    this.setupCartScreen();
+    
+    // Checkout Screen
+    this.setupCheckoutScreen();
+    
+    // Orders Screen
+    this.setupOrdersScreen();
+    
+    // Notifications Screen
+    this.setupNotificationsScreen();
+    
+    // Profile Screen
+    this.setupProfileScreen();
+  }
+  
+  setupAuthScreens() {
+    // Phone Registration
+    document.getElementById('btn-send-otp').addEventListener('click', () => {
+      const phone = document.getElementById('phone-input').value.trim();
+      if (!phone || phone.length !== 9) {
+        store.showToast('Invalid phone number', 'error');
+        return;
+      }
+      
+      // Store phone and navigate to OTP screen
+      this.userPhone = phone;
+      document.getElementById('otp-phone').textContent = `+254 ${phone}`;
+      router.navigate('otp');
+      this.startResendTimer();
+    });
+    
+    // OTP Verification
+    document.getElementById('btn-verify-otp').addEventListener('click', () => {
+      const otp = this.getOTPValue();
+      if (otp.length !== 4) {
+        store.showToast('Invalid OTP', 'error');
+        return;
+      }
+      router.navigate('pin');
+    });
+    
+    // Resend OTP
+    document.getElementById('btn-resend-otp').addEventListener('click', () => {
+      this.startResendTimer();
+      store.showToast('OTP sent', 'success');
+    });
+    
+    // PIN Creation
+    document.getElementById('btn-set-pin').addEventListener('click', () => {
+      const pin = this.getPINValue();
+      const pinConfirm = this.getPINConfirmValue();
+      
+      if (pin.length !== 4) {
+        store.showToast('PIN must be 4 digits', 'error');
+        return;
+      }
+      
+      if (pin !== pinConfirm) {
+        store.showToast('PINs do not match', 'error');
+        return;
+      }
+      
+      this.userPIN = pin;
+      router.navigate('shop');
+    });
+    
+    // Shop Details
+    document.getElementById('btn-save-shop').addEventListener('click', () => {
+      const shopName = document.getElementById('shop-name').value.trim();
+      const location = document.getElementById('shop-location').value.trim();
+      
+      if (!shopName || !location) {
+        store.showToast('Please fill all fields', 'error');
+        return;
+      }
+      
+      // Mock login - in real app, would call API
+      store.setState({
+        auth: {
+          isAuthenticated: true,
+          user: {
+            id: '1',
+            phone: `+254${this.userPhone}`,
+            name: 'User',
+            shopName,
+            address: location,
+            avatar: null,
+          },
+          token: 'mock_token_123',
+        },
+      });
+      
+      router.navigate('home');
+      store.showToast('Welcome to IPOO!', 'success');
+    });
+    
+    // Setup OTP input auto-advance
+    this.setupOTPInput();
+    this.setupPINInput();
+  }
+  
+  setupOTPInput() {
+    const inputs = document.querySelectorAll('.otp-input');
+    inputs.forEach((input, index) => {
+      input.addEventListener('input', (e) => {
+        if (e.target.value && index < inputs.length - 1) {
+          inputs[index + 1].focus();
+        }
+        e.target.classList.toggle('filled', !!e.target.value);
+      });
+      
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && index > 0) {
+          inputs[index - 1].focus();
+        }
+      });
+    });
+  }
+  
+  setupPINInput() {
+    const setupInputs = (inputs) => {
+      inputs.forEach((input, index) => {
+        input.addEventListener('input', (e) => {
+          e.target.value = e.target.value.replace(/\D/g, '').slice(0, 1);
+          if (e.target.value && index < inputs.length - 1) {
+            inputs[index + 1].focus();
+          }
+          e.target.classList.toggle('filled', !!e.target.value);
+        });
+        
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && index > 0) {
+            inputs[index - 1].focus();
+          }
+        });
+      });
+    };
+    
+    setupInputs(document.querySelectorAll('.pin-input'));
+    setupInputs(document.querySelectorAll('.pin-confirm-input'));
+  }
+  
+  setupHomeScreen() {
+    // Load products
+    this.loadProducts();
+  }
+  
+  async loadProducts() {
+    try {
+      // Fetch products from backend API
+      const response = await API.products.getProducts(1, 50);
+      
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to load products');
+      }
+
+      const products = response.data;
+      const grid = document.getElementById('products-grid');
+      grid.innerHTML = '';
+      
+      if (products.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1; padding: 40px; text-align: center;">
+            <p style="color: #666; font-size: 16px;">No products available</p>
+          </div>
+        `;
+        return;
+      }
+      
+      products.forEach(product => {
+        const card = this.createProductCard(product);
+        grid.appendChild(card);
+      });
+      
+      console.log(`✅ Loaded ${products.length} products`);
+    } catch (error) {
+      console.error('Failed to load products:', error);
+      store.showToast('Failed to load products', 'error');
+      
+      // Show fallback UI
+      const grid = document.getElementById('products-grid');
+      if (grid) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1; padding: 40px; text-align: center;">
+            <p style="color: #999; font-size: 14px;">Error loading products. Please try again.</p>
+          </div>
+        `;
+      }
+    }
+  }
+  
+  createProductCard(product) {
+    const div = document.createElement('div');
+    div.className = 'product-card';
+    
+    // Use product image or fallback to emoji
+    const imageElement = product.image && product.image.startsWith('http')
+      ? `<img src="${product.image}" alt="${product.name}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'">`
+      : `<div style="display: flex; align-items: center; justify-content: center; font-size: 40px; width: 100%; height: 100%;">📦</div>`;
+    
+    // Get markup percentage
+    const markup = product.cost && product.price 
+      ? (((product.price - product.cost) / product.cost) * 100).toFixed(0)
+      : '0';
+    
+    div.innerHTML = `
+      <div class="product-image-container">
+        ${imageElement}
+      </div>
+      <div class="product-info">
+        <div class="product-brand" style="font-size: 11px; color: #999; margin-bottom: 4px;">${product.brand || 'Brand'}</div>
+        <div class="product-name" style="font-size: 13px; line-height: 1.3;">${product.name}</div>
+        <div style="font-size: 11px; color: #666; margin: 4px 0;">
+          ${product.weight ? `${product.weight}` : ''}
+        </div>
+        <div class="product-price" style="margin: 8px 0;">KES ${product.price || 0}</div>
+        <div style="font-size: 10px; color: #10B981; margin-bottom: 8px;">+${markup}% margin</div>
+        <button class="btn btn-sm btn-primary product-button" data-id="${product.id}" style="width: 100%;">ADD TO CART</button>
+      </div>
+    `;
+    
+    const btn = div.querySelector('.product-button');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      store.addToCart(product.id, 1);
+      store.showToast(`${product.name} added to cart`, 'success');
+    });
+    
+    div.addEventListener('click', () => {
+      router.currentParams = { product };
+      router.navigate('product-detail');
+    });
+    
+    return div;
+  }
+  
+  setupCartScreen() {
+    // Cart updates handled by store subscription
+  }
+  
+  setupCheckoutScreen() {
+    // Checkout handled by router navigation
+  }
+  
+  setupOrdersScreen() {
+    // Tab switching
+    document.querySelectorAll('.orders-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.orders-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        // Load orders for this tab
+      });
+    });
+  }
+  
+  setupNotificationsScreen() {
+    // Tab switching
+    document.querySelectorAll('.notif-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.notif-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        // Load notifications for this tab
+      });
+    });
+    
+    // Load notifications
+    this.loadNotifications();
+  }
+  
+  async loadNotifications() {
+    try {
+      const notifications = [
+        {
+          id: 1,
+          title: 'Order Confirmed',
+          message: 'Your order #IPOO001234 has been confirmed and is being prepared.',
+          type: 'order_confirmed',
+          icon: '✓',
+          isRead: false,
+        },
+        {
+          id: 2,
+          title: '🔥 Hot Deal Alert!',
+          message: 'Royco 200g at KSh 80. Only 2 hours left!',
+          type: 'deal',
+          icon: '🔥',
+          isRead: false,
+        },
+        {
+          id: 3,
+          title: 'New Products Available',
+          message: 'Check out our latest products. Shop now and earn double points!',
+          type: 'new_product',
+          icon: '🎁',
+          isRead: true,
+        },
+      ];
+      
+      const list = document.getElementById('notifications-list');
+      list.innerHTML = '';
+      
+      notifications.forEach(notif => {
+        const card = this.createNotificationCard(notif);
+        list.appendChild(card);
+      });
+    } catch (error) {
+      console.error('Failed to load notifications:', error);
+    }
+  }
+  
+  createNotificationCard(notif) {
+    const div = document.createElement('div');
+    div.className = `notification-card ${notif.isRead ? '' : 'unread'}`;
+    div.innerHTML = `
+      <div class="notification-unread-badge" style="display: ${notif.isRead ? 'none' : 'block'};"></div>
+      <div class="notification-icon" style="background: ${this.getNotificationBgColor(notif.type)};">
+        ${notif.icon}
+      </div>
+      <div class="notification-content">
+        <div class="notification-title">${notif.title}</div>
+        <div class="notification-message">${notif.message}</div>
+        <div class="notification-time">2 hours ago</div>
+        ${notif.type === 'order_confirmed' ? '<button class="btn btn-sm btn-text" style="margin-top: 8px;">VIEW ORDER</button>' : ''}
+      </div>
+    `;
+    return div;
+  }
+  
+  getNotificationBgColor(type) {
+    const colors = {
+      order_confirmed: '#FFF7ED',
+      order_delivered: '#F0FDF4',
+      deal: '#FFF9E6',
+      new_product: '#EEF2FF',
+    };
+    return colors[type] || '#F9FAFB';
+  }
+  
+  setupProfileScreen() {
+    // Profile navigation handled by onclick in HTML
+  }
+  
+  // Utility Methods
+  
+  getOTPValue() {
+    return Array.from(document.querySelectorAll('.otp-input'))
+      .map(input => input.value)
+      .join('');
+  }
+  
+  getPINValue() {
+    return Array.from(document.querySelectorAll('.pin-input'))
+      .map(input => input.value)
+      .join('');
+  }
+  
+  getPINConfirmValue() {
+    return Array.from(document.querySelectorAll('.pin-confirm-input'))
+      .map(input => input.value)
+      .join('');
+  }
+  
+  startResendTimer() {
+    let seconds = 60;
+    const timer = document.getElementById('resend-timer');
+    const btn = document.getElementById('btn-resend-otp');
+    btn.disabled = true;
+    
+    const interval = setInterval(() => {
+      seconds--;
+      timer.textContent = seconds;
+      
+      if (seconds === 0) {
+        clearInterval(interval);
+        btn.disabled = false;
+        timer.textContent = '60';
+      }
+    }, 1000);
+  }
+  
+  initTimers() {
+    // Any timers needed on startup
+  }
+  
+  updateUI(routeState) {
+    // Router updates handled
+  }
+  
+  updateCartBadge(count) {
+    const badge = document.querySelector('.bottom-nav .badge-count');
+    if (count > 0) {
+      badge.style.display = 'flex';
+      badge.textContent = count > 9 ? '9+' : count;
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+  
+  showToast(toast) {
+    if (!toast) return;
+    
+    const container = document.querySelector('.toast-container');
+    const toastEl = document.createElement('div');
+    toastEl.className = `toast ${toast.type || 'success'}`;
+    toastEl.textContent = toast.message;
+    
+    container.appendChild(toastEl);
+    
+    setTimeout(() => {
+      toastEl.remove();
+    }, 3000);
+  }
+  
+  loadInitialData() {
+    // Load initial data on app startup
+    const state = store.getState();
+    if (state.auth.isAuthenticated) {
+      store.loadPoints();
+      store.loadNotifications();
+      store.getCart();
+    }
+  }
+}
+
+// Initialize app when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    window.app = new App();
+  });
+} else {
+  window.app = new App();
+}

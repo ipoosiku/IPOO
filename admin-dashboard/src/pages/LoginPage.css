@@ -1,0 +1,44 @@
+/* Login Page Styles */
+.login-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.login-container {
+    background: white;
+    padding: 40px;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    width: 100%;
+    max-width: 400px;
+}
+
+.login-container h1 {
+    margin-bottom: 30px;
+    text-align: center;
+    color: #333;
+}
+
+.login-form {
+    margin-bottom: 30px;
+}
+
+.demo-credentials {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 4px;
+    border-left: 4px solid #667eea;
+}
+
+.demo-credentials p {
+    margin: 5px 0;
+    color: #666;
+    font-size: 14px;
+}
+
+.demo-credentials p strong {
+    color: #333;
+}
