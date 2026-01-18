@@ -61,6 +61,27 @@ app.use(limiter);
 // 2. ROUTES
 // ============================================
 
+// Root endpoint
+app.get('/', (req, res) => {
+    res.json({ 
+        success: true,
+        message: 'IPOO Backend API',
+        version: '1.0.0',
+        endpoints: {
+            health: '/health',
+            api: '/api/v1',
+            products: '/api/v1/products',
+            auth: '/api/v1/auth',
+            orders: '/api/v1/orders'
+        }
+    });
+});
+
+// Favicon
+app.get('/favicon.ico', (req, res) => {
+    res.status(204).send();
+});
+
 // Health check
 app.get('/health', (req, res) => {
     res.json({ status: 'OK', timestamp: new Date() });
