@@ -3,6 +3,7 @@ const OrderItem = require('../models/OrderItem');
 const Product = require('../models/Product');
 const User = require('../models/User');
 const { generateOrderNumber, paginate } = require('../utils/helpers');
+const SMSService = require('../services/smsNotificationService');
 const sequelize = require('../config/database');
 
 // Create order
@@ -78,6 +79,17 @@ exports.createOrder = async (req, res, next) => {
         }
 
         await transaction.commit();
+
+        // Send SMS notification asynchronously (don't wait)
+        const userPhone = delivery_phone || req.user.phone;
+        if (userPhone) {
+            SMSService.sendOrderConfirmation(
+                userPhone, 
+                order.order_number, 
+                order.total_amount, 
+                items.length
+            ).catch(err => console.error('SMS send error:', err));
+        }
 
         res.status(201).json({
             success: true,
@@ -189,6 +201,12 @@ exports.cancelOrder = async (req, res, next) => {
             cancelled_at: new Date()
         });
 
+        // Send SMS cancellation notification
+        if (order.delivery_phone) {
+            SMSService.sendOrderCancelled(order.delivery_phone, order.order_number, reason)
+                .catch(err => console.error('SMS send error:', err));
+        }
+
         res.json({
             success: true,
             message: 'Order cancelled successfully',
@@ -205,7 +223,10 @@ exports.updateOrderStatus = async (req, res, next) => {
         const { order_id } = req.params;
         const { status } = req.body;
 
-        const order = await Order.findByPk(order_id);
+        const order = await Order.findByPk(order_id, {
+            include: [{ model: User, as: 'user', attributes: ['phone'] }]
+        });
+        
         if (!order) {
             return res.status(404).json({
                 success: false,
@@ -213,7 +234,23 @@ exports.updateOrderStatus = async (req, res, next) => {
             });
         }
 
+        const oldStatus = order.status;
         await order.update({ status, updated_at: new Date() });
+
+        // Send SMS based on status change
+        const phone = order.delivery_phone || order.user?.phone;
+        if (phone) {
+            if (status === 'confirmed') {
+                SMSService.sendPaymentReceived(phone, order.order_number, order.total_amount)
+                    .catch(err => console.error('SMS send error:', err));
+            } else if (status === 'shipped') {
+                SMSService.sendOrderShipped(phone, order.order_number)
+                    .catch(err => console.error('SMS send error:', err));
+            } else if (status === 'delivered') {
+                SMSService.sendOrderDelivered(phone, order.order_number)
+                    .catch(err => console.error('SMS send error:', err));
+            }
+        }
 
         res.json({
             success: true,
