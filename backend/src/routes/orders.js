@@ -2,6 +2,7 @@ const express = require('express');
 const { authMiddleware } = require('../middleware/auth');
 const { idempotencyMiddleware } = require('../middleware/idempotency');
 const { validateCreateOrder, validate } = require('../utils/validators');
+const { requireRole } = require('../middleware/rbac');
 const orderController = require('../controllers/orderController');
 
 const router = express.Router();
@@ -15,7 +16,7 @@ router.post('/', idempotencyMiddleware, validateCreateOrder, validate, orderCont
 router.get('/:order_id', orderController.getOrderDetails);
 router.post('/:order_id/cancel', orderController.cancelOrder);
 
-// Admin routes
-router.put('/:order_id/status', orderController.updateOrderStatus);
+// Admin routes (only admins can update order status)
+router.put('/:order_id/status', requireRole('admin'), orderController.updateOrderStatus);
 
 module.exports = router;

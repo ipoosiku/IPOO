@@ -10,6 +10,9 @@ require('dotenv').config();
 const sequelize = require('./src/config/database');
 const setupAssociations = require('./src/models/associations');
 const errorHandler = require('./src/middleware/errorHandler');
+const customRateLimit = require('./src/middleware/rateLimit');
+const { sanitizeInput } = require('./src/middleware/validation');
+const { requireAuth } = require('./src/middleware/rbac');
 
 // Setup model associations
 setupAssociations();
@@ -38,6 +41,9 @@ app.use(cors({
 // Body parser
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
+
+// Input sanitization
+app.use(sanitizeInput);
 
 // Logging
 app.use(morgan(process.env.NODE_ENV === 'development' ? 'dev' : 'combined'));
