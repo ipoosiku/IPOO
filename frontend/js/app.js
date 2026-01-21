@@ -216,21 +216,50 @@ class App {
   async loadProducts() {
     try {
       console.log('📦 Loading products from API...');
+      console.log('🔍 API URL:', window.API_BASE_URL || 'https://ipoo.onrender.com/api/v1');
       
       // Fetch products from backend API
       const response = await API.products.getProducts(1, 50);
+      console.log('📥 RAW API Response:', response);
       
-      if (!response.success || !response.data) {
-        throw new Error(response.message || 'Failed to load products');
+      // Handle various response formats
+      let products = [];
+      
+      if (response && response.success && response.data && Array.isArray(response.data)) {
+        // Standard format: { success: true, data: [...] }
+        products = response.data;
+        console.log('✅ Using response.data format');
+      } else if (Array.isArray(response)) {
+        // Direct array format: [...]
+        products = response;
+        console.log('✅ Using direct array format');
+      } else if (response && response.products && Array.isArray(response.products)) {
+        // Alternative format: { products: [...] }
+        products = response.products;
+        console.log('✅ Using response.products format');
+      } else if (response && response.data && typeof response.data === 'object') {
+        // Wrapped object format
+        products = Array.isArray(response.data) ? response.data : Object.values(response.data);
+        console.log('✅ Using extracted data format');
+      } else {
+        throw new Error(`Unexpected API response format: ${JSON.stringify(response).substring(0, 200)}`);
       }
-
-      const products = response.data;
+      
+      if (!Array.isArray(products)) {
+        throw new Error(`Products is not an array: ${typeof products}`);
+      }
+      
       console.log(`✅ Got ${products.length} products from API`);
       
       const grid = document.getElementById('products-grid');
+      if (!grid) {
+        throw new Error('products-grid element not found in DOM');
+      }
+      
       grid.innerHTML = '';
       
       if (products.length === 0) {
+        console.warn('⚠️ No products returned from API');
         grid.innerHTML = `
           <div class="empty-state" style="grid-column: 1 / -1; padding: 40px; text-align: center;">
             <p style="color: #666; font-size: 16px;">No products available</p>
@@ -240,12 +269,21 @@ class App {
         return;
       }
       
-      products.forEach(product => {
-        const card = this.createProductCard(product);
-        grid.appendChild(card);
+      let successCount = 0;
+      let errorCount = 0;
+      
+      products.forEach((product, index) => {
+        try {
+          const card = this.createProductCard(product);
+          grid.appendChild(card);
+          successCount++;
+        } catch (error) {
+          errorCount++;
+          console.error(`❌ Error rendering product ${index}:`, error.message, product);
+        }
       });
       
-      console.log(`✅ Rendered ${products.length} products`);
+      console.log(`✅ Rendered ${successCount}/${products.length} products (${errorCount} errors)`);
       this.hideSplash();
       
     } catch (error) {
@@ -262,41 +300,65 @@ class App {
   }
   
   createProductCard(product) {
+    // Validate product object
+    if (!product || typeof product !== 'object') {
+      throw new Error('Invalid product object');
+    }
+    
+    // Extract product properties with defaults
+    const id = product.id || product.Id || Math.random();
+    const name = product.name || product.Name || 'Unknown Product';
+    const price = product.price || product.Price || product.selling_price || 0;
+    const cost = product.cost || product.Cost || product.cost_price || 0;
+    const image = product.image || product.Image || product.image_url || null;
+    const category = product.category || product.Category || 'Uncategorized';
+    
+    // Validate price and cost are numbers
+    const numPrice = parseFloat(price) || 0;
+    const numCost = parseFloat(cost) || 0;
+    
+    if (numPrice === 0) {
+      console.warn(`⚠️ Product ${name} has no price, using 0`);
+    }
+    
     const div = document.createElement('div');
     div.className = 'product-card';
+    div.style.cursor = 'pointer';
+    div.id = `product-${id}`;
     
     // Use product image or fallback to emoji
-    const imageElement = product.image && product.image.startsWith('http')
-      ? `<img src="${product.image}" alt="${product.name}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'">`
-      : `<div style="display: flex; align-items: center; justify-content: center; font-size: 40px; width: 100%; height: 100%;">📦</div>`;
+    const imageElement = image && typeof image === 'string' && image.length > 0
+      ? `<img src="${image}" alt="${name}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'">`
+      : `<div style="display: flex; align-items: center; justify-content: center; font-size: 40px; width: 100%; height: 100%; background: #F5F5F5;">📦</div>`;
     
     // Get markup percentage
-    const markup = product.cost && product.price 
-      ? (((product.price - product.cost) / product.cost) * 100).toFixed(0)
+    const markup = numCost > 0 && numPrice > 0
+      ? (((numPrice - numCost) / numCost) * 100).toFixed(0)
       : '0';
     
     div.innerHTML = `
       <div class="product-image-container">
         ${imageElement}
       </div>
-      <div class="product-info">
-        <div class="product-brand" style="font-size: 11px; color: #999; margin-bottom: 4px;">${product.brand || 'Brand'}</div>
-        <div class="product-name" style="font-size: 13px; line-height: 1.3;">${product.name}</div>
-        <div style="font-size: 11px; color: #666; margin: 4px 0;">
-          ${product.weight ? `${product.weight}` : ''}
-        </div>
-        <div class="product-price" style="margin: 8px 0;">KES ${product.price || 0}</div>
-        <div style="font-size: 10px; color: #10B981; margin-bottom: 8px;">+${markup}% margin</div>
-        <button class="btn btn-sm btn-primary product-button" data-id="${product.id}" style="width: 100%;">ADD TO CART</button>
+      <h3 style="font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${name}</h3>
+      <p style="font-size: 12px; color: #6B7280; margin: 4px 0;">Category: ${category}</p>
+      <div style="display: flex; align-items: baseline; gap: 8px; margin: 8px 0;">
+        <span style="font-size: 16px; font-weight: 600; color: #FF6B00;">KSh ${numPrice.toFixed(2)}</span>
+        ${numCost > 0 ? `<span style="font-size: 12px; color: #999; text-decoration: line-through;">KSh ${numCost.toFixed(2)}</span>` : ''}
       </div>
+      <p style="font-size: 11px; background: #FFF7ED; color: #FF6B00; padding: 4px 8px; border-radius: 4px; text-align: center; margin-bottom: 8px;">${markup}% Markup</p>
+      <button class="btn btn-sm btn-primary" style="width: 100%; font-size: 12px;" data-product-id="${id}">ADD TO CART</button>
     `;
     
-    const btn = div.querySelector('.product-button');
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      store.addToCart(product.id, 1);
-      store.showToast(`${product.name} added to cart`, 'success');
-    });
+    // Add click handler
+    const btn = div.querySelector('button');
+    if (btn) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        console.log(`🛒 Added product ${id} (${name}) to cart`);
+        // Cart functionality here
+      });
+    }
     
     div.addEventListener('click', () => {
       router.currentParams = { product };

@@ -33,6 +33,7 @@ async function apiCall(endpoint, options = {}) {
   
   try {
     console.log(`📍 Fetching: ${endpoint}`);
+    console.log(`🔗 Full URL: ${url}`);
     
     const response = await withTimeout(
       fetch(url, { 
@@ -42,12 +43,17 @@ async function apiCall(endpoint, options = {}) {
       API_TIMEOUT
     );
     
-    if (!response.ok) throw new Error(`API Error: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
     const data = await response.json();
-    console.log(`✅ Success: ${endpoint}`);
+    console.log(`✅ Success: ${endpoint}`, data);
     return data;
   } catch (error) {
     console.error(`❌ API Error: ${endpoint}`, error.message);
+    console.error(`🔗 URL attempted: ${url}`);
+    console.error(`📋 Headers sent:`, headers);
     throw error;
   }
 }
