@@ -260,8 +260,6 @@ class App {
       splash.classList.remove('active');
     }
   }
-    }
-  }
   
   createProductCard(product) {
     const div = document.createElement('div');
