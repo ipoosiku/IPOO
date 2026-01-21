@@ -27,25 +27,31 @@ class SMSService {
 
       const recipientList = Array.isArray(recipients) ? recipients : [recipients];
       
-      const payload = {
+      const payload = new URLSearchParams({
         username: API_USERNAME,
         to: recipientList.join(','),
         message: message,
         from: SENDER_ID
-      };
+      });
+
+      console.log(`📨 Sending SMS to ${recipientList.length} recipient(s)...`);
 
       const response = await axios.post(africasTalkingAPI, payload, {
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/x-www-form-urlencoded',
           'Authorization': `Bearer ${API_KEY}`
+        },
+        auth: {
+          username: API_USERNAME,
+          password: API_KEY
         }
       });
 
       console.log(`✅ SMS sent to ${recipientList.length} recipient(s)`);
       return { success: true, data: response.data };
     } catch (error) {
-      console.error('❌ SMS Error:', error.message);
+      console.error('❌ SMS Error:', error.response?.data || error.message);
       return { success: false, error: error.message };
     }
   }
