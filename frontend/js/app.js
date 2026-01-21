@@ -18,6 +18,11 @@ class App {
     // Subscribe to router changes
     router.subscribe((state) => {
       this.updateUI(state);
+      
+      // Load products only when navigating to home/products screens
+      if (state.current === 'home' || state.current === 'products') {
+        this.loadProducts();
+      }
     });
     
     // Subscribe to store changes
@@ -183,9 +188,8 @@ class App {
   }
   
   setupHomeScreen() {
-    // Load products with timeout
-    console.log('🏠 Setting up home screen...');
-    this.loadProducts();
+    // Products will be loaded by router when home screen is shown
+    console.log('🏠 Home screen ready...');
     
     // Force refresh after 15 seconds if still loading
     setTimeout(() => {
