@@ -3,10 +3,21 @@
    Generated: 2026-01-21
    ========================================== */
 
-// Force production Render URL - no fallback
+// Force production Render URL
 const API_BASE_URL = 'https://ipoo.onrender.com/api/v1';
+const API_TIMEOUT = 10000; // 10 second timeout
 
-// Make API calls with local network access
+// Timeout wrapper
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('API timeout')), ms)
+    )
+  ]);
+}
+
+// Make API calls with timeout protection
 async function apiCall(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
   const token = localStorage.getItem('auth_token');
@@ -21,16 +32,23 @@ async function apiCall(endpoint, options = {}) {
   }
   
   try {
-    // Allow local network access from HTTPS context
-    const response = await fetch(url, { 
-      ...options, 
-      headers,
-      targetAddressSpace: 'private'  // Tell Chrome this is a local network request
-    });
+    console.log(`📍 Fetching: ${endpoint}`);
+    
+    const response = await withTimeout(
+      fetch(url, { 
+        ...options, 
+        headers,
+        targetAddressSpace: 'private'
+      }),
+      API_TIMEOUT
+    );
+    
     if (!response.ok) throw new Error(`API Error: ${response.status}`);
-    return await response.json();
+    const data = await response.json();
+    console.log(`✅ Success: ${endpoint}`);
+    return data;
   } catch (error) {
-    console.error(`API Error: ${endpoint}`, error);
+    console.error(`❌ API Error: ${endpoint}`, error.message);
     throw error;
   }
 }

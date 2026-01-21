@@ -183,12 +183,40 @@ class App {
   }
   
   setupHomeScreen() {
-    // Load products
+    // Load products with timeout
+    console.log('🏠 Setting up home screen...');
     this.loadProducts();
+    
+    // Force refresh after 15 seconds if still loading
+    setTimeout(() => {
+      const splash = document.getElementById('screen-splash');
+      if (splash && splash.classList.contains('active')) {
+        console.warn('⚠️ Still loading after 15s, showing error');
+        this.showLoadingError();
+      }
+    }, 15000);
+  }
+  
+  showLoadingError() {
+    const grid = document.getElementById('products-grid');
+    if (grid) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1; padding: 40px; text-align: center;">
+          <div style="font-size: 48px; margin-bottom: 20px;">⚠️</div>
+          <p style="color: #999; font-size: 14px; margin-bottom: 20px;">Slow connection or server issue</p>
+          <button onclick="location.reload()" style="padding: 10px 20px; background: #FF6B00; color: white; border: none; border-radius: 8px; cursor: pointer;">
+            Retry
+          </button>
+        </div>
+      `;
+    }
+    this.hideSpash();
   }
   
   async loadProducts() {
     try {
+      console.log('📦 Loading products from API...');
+      
       // Fetch products from backend API
       const response = await API.products.getProducts(1, 50);
       
@@ -197,6 +225,8 @@ class App {
       }
 
       const products = response.data;
+      console.log(`✅ Got ${products.length} products from API`);
+      
       const grid = document.getElementById('products-grid');
       grid.innerHTML = '';
       
@@ -206,6 +236,7 @@ class App {
             <p style="color: #666; font-size: 16px;">No products available</p>
           </div>
         `;
+        this.hideSplash();
         return;
       }
       
@@ -214,20 +245,21 @@ class App {
         grid.appendChild(card);
       });
       
-      console.log(`✅ Loaded ${products.length} products`);
-    } catch (error) {
-      console.error('Failed to load products:', error);
-      store.showToast('Failed to load products', 'error');
+      console.log(`✅ Rendered ${products.length} products`);
+      this.hideSplash();
       
-      // Show fallback UI
-      const grid = document.getElementById('products-grid');
-      if (grid) {
-        grid.innerHTML = `
-          <div class="empty-state" style="grid-column: 1 / -1; padding: 40px; text-align: center;">
-            <p style="color: #999; font-size: 14px;">Error loading products. Please try again.</p>
-          </div>
-        `;
-      }
+    } catch (error) {
+      console.error('❌ Failed to load products:', error.message);
+      this.showLoadingError();
+    }
+  }
+  
+  hideSplash() {
+    const splash = document.getElementById('screen-splash');
+    if (splash) {
+      splash.classList.remove('active');
+    }
+  }
     }
   }
   
