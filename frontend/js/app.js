@@ -210,7 +210,7 @@ class App {
         </div>
       `;
     }
-    this.hideSpash();
+    this.hideSplash();
   }
   
   async loadProducts() {
