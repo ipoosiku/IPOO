@@ -5,7 +5,11 @@ const API_USERNAME = process.env.AFRICAS_TALKING_USERNAME || 'sandbox';
 const API_KEY = process.env.AFRICAS_TALKING_API_KEY;
 const SENDER_ID = process.env.SMS_SENDER_ID || 'IPOO';
 
-const africasTalkingAPI = 'https://api.sandbox.africastalking.com/version1/messaging';
+// Use sandbox API for development, production for live
+const IS_SANDBOX = API_USERNAME === 'sandbox' || process.env.NODE_ENV === 'development';
+const africasTalkingAPI = IS_SANDBOX 
+  ? 'https://api.sandbox.africastalking.com/version1/messaging'
+  : 'https://api.africastalking.com/version1/messaging';
 
 class SMSService {
   
