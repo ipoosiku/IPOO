@@ -37,8 +37,7 @@ async function apiCall(endpoint, options = {}) {
     const response = await withTimeout(
       fetch(url, { 
         ...options, 
-        headers,
-        targetAddressSpace: 'private'
+        headers
       }),
       API_TIMEOUT
     );
