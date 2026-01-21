@@ -1,5 +1,6 @@
 const express = require('express');
 const { authMiddleware } = require('../middleware/auth');
+const { idempotencyMiddleware } = require('../middleware/idempotency');
 const { validateCreateOrder, validate } = require('../utils/validators');
 const orderController = require('../controllers/orderController');
 
@@ -10,7 +11,7 @@ router.use(authMiddleware);
 
 // User routes
 router.get('/', orderController.getUserOrders);
-router.post('/', validateCreateOrder, validate, orderController.createOrder);
+router.post('/', idempotencyMiddleware, validateCreateOrder, validate, orderController.createOrder);
 router.get('/:order_id', orderController.getOrderDetails);
 router.post('/:order_id/cancel', orderController.cancelOrder);
 
