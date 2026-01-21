@@ -3,8 +3,8 @@
    Generated: 2026-01-21
    ========================================== */
 
-// Force localhost - no fallback
-const API_BASE_URL = 'http://127.0.0.1:3000/api/v1';
+// Force production Render URL - no fallback
+const API_BASE_URL = 'https://ipoo.onrender.com/api/v1';
 
 // Make API calls with local network access
 async function apiCall(endpoint, options = {}) {
