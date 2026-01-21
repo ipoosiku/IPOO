@@ -56,6 +56,9 @@ class App {
     // Notifications Screen
     this.setupNotificationsScreen();
     
+    // Loyalty Points Screen
+    this.setupLoyaltyScreen();
+    
     // Profile Screen
     this.setupProfileScreen();
   }
@@ -350,7 +353,6 @@ class App {
         <span style="font-size: 16px; font-weight: 600; color: #FF6B00;">KSh ${numPrice.toFixed(2)}</span>
         ${numCost > 0 ? `<span style="font-size: 12px; color: #999; text-decoration: line-through;">KSh ${numCost.toFixed(2)}</span>` : ''}
       </div>
-      <p style="font-size: 11px; background: #FFF7ED; color: #FF6B00; padding: 4px 8px; border-radius: 4px; text-align: center; margin-bottom: 8px;">${markup}% Markup</p>
       <button class="btn btn-sm btn-primary" style="width: 100%; font-size: 12px;" data-product-id="${id}">ADD TO CART</button>
     `;
     
@@ -472,6 +474,92 @@ class App {
       new_product: '#EEF2FF',
     };
     return colors[type] || '#F9FAFB';
+  }
+
+  // ========================================
+  // LOYALTY POINTS SCREEN
+  // ========================================
+  
+  setupLoyaltyScreen() {
+    this.loadRewards();
+    this.loadPointsHistory();
+  }
+  
+  loadRewards() {
+    const rewards = [
+      { id: 1, name: 'KSh 50 Discount', points: 100, icon: '🎁' },
+      { id: 2, name: 'KSh 100 Discount', points: 200, icon: '🎁' },
+      { id: 3, name: 'KSh 200 Discount', points: 400, icon: '🎁' },
+      { id: 4, name: 'Free Delivery', points: 150, icon: '🚚' },
+      { id: 5, name: 'KSh 500 Discount', points: 1000, icon: '🎁' },
+      { id: 6, name: 'Premium Gift', points: 2000, icon: '🎉' },
+    ];
+    
+    const rewardsList = document.getElementById('rewards-list');
+    if (!rewardsList) return;
+    
+    rewardsList.innerHTML = '';
+    const userPoints = 250; // Should come from store/API
+    
+    rewards.forEach(reward => {
+      const hasEnoughPoints = userPoints >= reward.points;
+      const card = document.createElement('div');
+      card.style.cssText = 'background: white; border-radius: 12px; border: 1px solid #E5E7EB; padding: 12px; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 180px; justify-content: space-between;';
+      
+      const pointsNeeded = reward.points - userPoints;
+      const buttonText = hasEnoughPoints ? 'REDEEM' : `${pointsNeeded} more`;
+      const buttonBg = hasEnoughPoints ? '#FF6B00' : '#F3F4F6';
+      const buttonColor = hasEnoughPoints ? 'white' : '#9CA3AF';
+      
+      card.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; background: #FFF9E6; border-radius: 8px; margin: 0 auto 12px;">
+          <div style="font-size: 40px;">${reward.icon}</div>
+        </div>
+        <p style="font-size: 14px; font-weight: 600; margin: 0 0 8px 0;">${reward.name}</p>
+        <p style="font-size: 16px; font-weight: 600; color: #FFD700; margin: 0 0 12px 0;">💎 ${reward.points}</p>
+        <button style="width: 100%; height: 32px; border-radius: 6px; border: none; background: ${buttonBg}; color: ${buttonColor}; font-size: 12px; font-weight: 600; cursor: ${hasEnoughPoints ? 'pointer' : 'not-allowed'};">${buttonText}</button>
+      `;
+      
+      rewardsList.appendChild(card);
+    });
+  }
+  
+  loadPointsHistory() {
+    const history = [
+      { id: 1, type: 'earn', title: 'Order #IPOO001234', date: '2 Jan 2026', points: 50 },
+      { id: 2, type: 'earn', title: 'Order #IPOO001233', date: '1 Jan 2026', points: 27 },
+      { id: 3, type: 'redeem', title: 'Redeemed Discount', date: '25 Dec 2025', points: 100 },
+      { id: 4, type: 'earn', title: 'Order #IPOO001232', date: '20 Dec 2025', points: 75 },
+    ];
+    
+    const historyList = document.getElementById('points-history');
+    if (!historyList) return;
+    
+    historyList.innerHTML = '';
+    
+    history.forEach(item => {
+      const isEarn = item.type === 'earn';
+      const icon = isEarn ? '+' : '−';
+      const iconBg = isEarn ? '#10B981' : '#DC2626';
+      const pointsColor = isEarn ? '#10B981' : '#DC2626';
+      const sign = isEarn ? '+' : '−';
+      
+      const itemEl = document.createElement('div');
+      itemEl.style.cssText = `background: white; border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;`;
+      
+      itemEl.innerHTML = `
+        <div style="display: flex; align-items: flex-start; gap: 12px;">
+          <div style="width: 32px; height: 32px; border-radius: 50%; background: ${iconBg}; color: white; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; font-weight: 600;">${icon}</div>
+          <div>
+            <p style="font-size: 14px; font-weight: 600; margin: 0; color: #000;">${item.title}</p>
+            <p style="font-size: 12px; color: #6B7280; margin: 2px 0 0 0;">${item.date}</p>
+          </div>
+        </div>
+        <p style="font-size: 16px; font-weight: 600; color: ${pointsColor}; margin: 0;">${sign}${item.points}</p>
+      `;
+      
+      historyList.appendChild(itemEl);
+    });
   }
   
   setupProfileScreen() {

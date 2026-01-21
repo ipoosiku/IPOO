@@ -455,42 +455,65 @@
     <!-- SCREEN 14: Loyalty Points -->
     <div id="screen-loyalty" class="screen">
       <div class="screen-content">
-        <div class="card" style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); color: white; border: none; margin-bottom: 24px; text-align: center;">
-          <p style="font-size: 12px; opacity: 0.9;">Your Loyalty Points</p>
-          <h2 style="font-size: 32px; font-weight: 600; margin: 12px 0;">250 💎</h2>
-          <p style="font-size: 12px; opacity: 0.9;">Next Reward Unlocks at 300 points</p>
-        </div>
-        
-        <!-- How to Earn -->
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">How to Earn Points</h3>
-        <div class="card" style="margin-bottom: 16px;">
-          <div style="display: flex; align-items: flex-start; margin-bottom: 16px;">
-            <div style="width: 32px; height: 32px; background: #FFF9E6; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; font-size: 16px;">🛒</div>
-            <div>
-              <p style="font-size: 14px; font-weight: 600;">Complete Orders</p>
-              <p style="font-size: 12px; color: #6B7280;">Earn 1 point per KSh 10</p>
-            </div>
+        <!-- Points Balance Header -->
+        <div class="card" style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); color: white; border: none; margin-bottom: 24px;">
+          <div style="text-align: center; padding: 12px 0;">
+            <p style="font-size: 12px; opacity: 0.9; margin-bottom: 8px;">Your Loyalty Points</p>
+            <h2 style="font-size: 40px; font-weight: 600; margin: 0; margin-bottom: 8px;">250 💎</h2>
+            <p style="font-size: 12px; opacity: 0.9; margin-bottom: 12px;">50 more points to next reward</p>
           </div>
-          <div style="display: flex; align-items: flex-start; margin-bottom: 16px;">
-            <div style="width: 32px; height: 32px; background: #FFF9E6; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; font-size: 16px;">🔥</div>
-            <div>
-              <p style="font-size: 14px; font-weight: 600;">Hot Deal Purchases</p>
-              <p style="font-size: 12px; color: #6B7280;">Double points</p>
-            </div>
-          </div>
-          <div style="display: flex; align-items: flex-start;">
-            <div style="width: 32px; height: 32px; background: #FFF9E6; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; font-size: 16px;">📦</div>
-            <div>
-              <p style="font-size: 14px; font-weight: 600;">Bulk Orders</p>
-              <p style="font-size: 12px; color: #6B7280;">+50 bonus points (orders over KSh 5000)</p>
-            </div>
+          <!-- Progress Bar -->
+          <div style="background: rgba(255,255,255,0.3); height: 4px; border-radius: 2px; overflow: hidden;">
+            <div style="background: white; height: 100%; width: 83%;"></div>
           </div>
         </div>
         
-        <!-- Rewards -->
-        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">Redeem Your Points</h3>
-        <div id="rewards-list">
-          <!-- Rewards will be loaded here -->
+        <!-- How It Works -->
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">How to Earn Points</h3>
+          
+          <!-- Card 1: Shop & Earn -->
+          <div style="background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px;">
+            <div style="font-size: 32px; flex-shrink: 0;">🛒</div>
+            <div style="flex: 1;">
+              <p style="font-size: 14px; font-weight: 600; margin: 0 0 4px 0;">Shop & Earn</p>
+              <p style="font-size: 12px; color: #6B7280; margin: 0;">Get 1 point for every KSh 100 spent</p>
+            </div>
+          </div>
+          
+          <!-- Card 2: Complete Orders -->
+          <div style="background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px;">
+            <div style="font-size: 32px; flex-shrink: 0;">📦</div>
+            <div style="flex: 1;">
+              <p style="font-size: 14px; font-weight: 600; margin: 0 0 4px 0;">Complete Orders</p>
+              <p style="font-size: 12px; color: #6B7280; margin: 0;">Earn bonus points on delivered orders</p>
+            </div>
+          </div>
+          
+          <!-- Card 3: Special Promotions -->
+          <div style="background: white; border-radius: 12px; padding: 16px; display: flex; align-items: flex-start; gap: 12px;">
+            <div style="font-size: 32px; flex-shrink: 0;">🎁</div>
+            <div style="flex: 1;">
+              <p style="font-size: 14px; font-weight: 600; margin: 0 0 4px 0;">Special Promotions</p>
+              <p style="font-size: 12px; color: #6B7280; margin: 0;">2x points on hot deals & featured items</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Rewards Catalog -->
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Redeem Your Points</h3>
+          <div id="rewards-list" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+            <!-- Rewards will be loaded here -->
+          </div>
+        </div>
+        
+        <!-- Points History -->
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 18px; font-weight: 600; margin-bottom: 16px;">Points History</h3>
+          <div id="points-history">
+            <!-- History will be loaded here -->
+          </div>
         </div>
       </div>
     </div>
