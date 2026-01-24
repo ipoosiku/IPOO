@@ -1,51 +1,21 @@
 {
-  "name": "ipoo-app",
+  "name": "ipoo-customer-frontend",
   "version": "1.0.0",
-  "description": "IPOO - B2B Marketplace Mobile App",
-  "main": "node_modules/expo/AppEntry.js",
+  "description": "IPOO B2B E-Commerce Customer Portal",
+  "main": "index.html",
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "eject": "expo eject",
-    "test": "jest",
-    "lint": "eslint src/",
-    "format": "prettier --write \"src/**/*.js\""
+    "start": "http-server -p 8080 -c-1 --cors",
+    "dev": "http-server -p 8080 -c-1",
+    "build": "echo 'Static HTML - no build needed'"
   },
-  "dependencies": {
-    "@expo/webpack-config": "^19.0.0",
-    "@react-native-async-storage/async-storage": "1.18.2",
-    "@react-navigation/bottom-tabs": "^6.5.10",
-    "@react-navigation/native": "^6.1.9",
-    "@react-navigation/native-stack": "^6.9.15",
-    "axios": "^1.6.5",
-    "expo": "^49.0.23",
-    "expo-cli": "^6.3.12",
-    "expo-constants": "~14.4.2",
-    "expo-image-picker": "~14.3.2",
-    "expo-location": "~16.1.0",
-    "react": "18.2.0",
-    "react-dom": "^18.2.0",
-    "react-native": "0.72.10",
-    "react-native-gesture-handler": "~2.12.0",
-    "react-native-keychain": "^8.1.2",
-    "react-native-reanimated": "~3.3.0",
-    "react-native-safe-area-context": "4.6.3",
-    "react-native-screens": "~3.22.0",
-    "react-native-vector-icons": "^10.0.0",
-    "react-native-web": "^0.19.6"
-  },
+  "keywords": [
+    "ecommerce",
+    "b2b",
+    "marketplace"
+  ],
+  "author": "IPOO Team",
+  "license": "MIT",
   "devDependencies": {
-    "@babel/core": "^7.23.5",
-    "@testing-library/react-native": "^12.4.0",
-    "babel-jest": "^29.7.0",
-    "eslint": "^8.54.0",
-    "jest": "^29.7.0",
-    "prettier": "^3.1.0"
-  },
-  "jest": {
-    "preset": "react-native"
-  },
-  "private": true
+    "http-server": "^14.1.1"
+  }
 }

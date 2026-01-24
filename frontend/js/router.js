@@ -1,150 +1,157 @@
-/* ==========================================
-   ROUTER - Screen Navigation
-   ========================================== */
+/* ═══════════════════════════════════════════════════════════════ */
+/* IPOO ROUTER */
+/* ═══════════════════════════════════════════════════════════════ */
 
 class Router {
   constructor() {
     this.currentScreen = 'splash';
-    this.screenStack = ['splash'];
+    this.previousScreen = null;
+    this.screenStack = [];
+
     this.routes = {
-      splash: { title: 'IPOO', requiresAuth: false, showNav: false, showHeader: false },
-      login: { title: 'Login', requiresAuth: false, showNav: false, showHeader: false },
-      phone: { title: 'Phone Registration', requiresAuth: false, showNav: false, showHeader: true },
-      otp: { title: 'Verify OTP', requiresAuth: false, showNav: false, showHeader: true },
-      pin: { title: 'Create PIN', requiresAuth: false, showNav: false, showHeader: true },
-      shop: { title: 'Shop Details', requiresAuth: false, showNav: false, showHeader: true },
-      home: { title: 'Home', requiresAuth: true, showNav: true, showHeader: false },
-      products: { title: 'Products', requiresAuth: true, showNav: true, showHeader: true },
-      search: { title: 'Search', requiresAuth: true, showNav: false, showHeader: true },
-      product: { title: 'Product', requiresAuth: true, showNav: false, showHeader: true },
-      cart: { title: 'Cart', requiresAuth: true, showNav: true, showHeader: true },
-      checkout: { title: 'Checkout', requiresAuth: true, showNav: false, showHeader: true },
-      confirmation: { title: 'Order Confirmed', requiresAuth: true, showNav: false, showHeader: false },
-      orders: { title: 'My Orders', requiresAuth: true, showNav: true, showHeader: true },
-      order: { title: 'Order Details', requiresAuth: true, showNav: false, showHeader: true },
-      loyalty: { title: 'Loyalty Points', requiresAuth: true, showNav: true, showHeader: true },
-      profile: { title: 'Profile', requiresAuth: true, showNav: true, showHeader: false },
-      editProfile: { title: 'Edit Profile', requiresAuth: true, showNav: false, showHeader: true },
-      notifications: { title: 'Notifications', requiresAuth: true, showNav: false, showHeader: true },
-    };
-    
-    this.listeners = [];
-  }
-  
-  subscribe(callback) {
-    this.listeners.push(callback);
-    return () => {
-      this.listeners = this.listeners.filter(l => l !== callback);
+      // Auth Screens
+      splash: { showHeader: false, showNav: false, title: 'IPOO' },
+      login: { showHeader: false, showNav: false, title: 'Login' },
+      phone: { showHeader: true, showNav: false, title: 'Phone' },
+      otp: { showHeader: true, showNav: false, title: 'Verify OTP' },
+      pin: { showHeader: true, showNav: false, title: 'Create PIN' },
+      shop: { showHeader: true, showNav: false, title: 'Shop Details' },
+
+      // Main Screens
+      home: { showHeader: false, showNav: true, title: 'Home' },
+      products: { showHeader: true, showNav: true, title: 'Products' },
+      productDetail: { showHeader: true, showNav: false, title: 'Product' },
+      search: { showHeader: true, showNav: true, title: 'Search' },
+      cart: { showHeader: true, showNav: true, title: 'Cart' },
+      checkout: { showHeader: true, showNav: false, title: 'Checkout' },
+      orderConfirm: { showHeader: false, showNav: false, title: 'Order Confirmed' },
+
+      // Order & Loyalty
+      orders: { showHeader: true, showNav: true, title: 'Orders' },
+      orderDetail: { showHeader: true, showNav: false, title: 'Order Details' },
+      loyalty: { showHeader: true, showNav: true, title: 'Loyalty Points' },
+
+      // Profile
+      profile: { showHeader: true, showNav: true, title: 'Profile' },
+      editProfile: { showHeader: true, showNav: false, title: 'Edit Profile' },
+      notifications: { showHeader: true, showNav: true, title: 'Notifications' },
     };
   }
-  
-  notify() {
-    this.listeners.forEach(callback => callback({
-      current: this.currentScreen,
-      route: this.routes[this.currentScreen],
-    }));
+
+  /* ─────────────────────────────────────────────────────────── */
+  /* NAVIGATION */
+  /* ─────────────────────────────────────────────────────────── */
+
+  go(screen, data = {}) {
+    if (this.currentScreen === screen) return;
+
+    this.previousScreen = this.currentScreen;
+    this.screenStack.push(this.currentScreen);
+    this.currentScreen = screen;
+
+    this.render(screen, data);
+    store.setScreen(screen);
   }
-  
-  navigate(screenName, params = {}) {
-    const state = store.getState();
-    const route = this.routes[screenName];
-    
-    // Check authentication
-    if (route?.requiresAuth && !state.auth.isAuthenticated) {
-      this.currentScreen = 'login';
-      this.screenStack = ['login'];
-    } else {
-      this.currentScreen = screenName;
-      this.screenStack.push(screenName);
-    }
-    
-    // Store params for screen access
-    this.currentParams = params;
-    
-    this.render();
-    this.notify();
-  }
-  
+
   back() {
-    if (this.screenStack.length > 1) {
-      this.screenStack.pop();
-      this.currentScreen = this.screenStack[this.screenStack.length - 1];
-    }
-    
-    this.render();
-    this.notify();
+    if (this.screenStack.length === 0) return;
+
+    this.previousScreen = this.currentScreen;
+    this.currentScreen = this.screenStack.pop();
+    this.render(this.currentScreen);
+    store.setScreen(this.currentScreen);
   }
-  
-  getParams() {
-    return this.currentParams || {};
+
+  canGoBack() {
+    return this.screenStack.length > 0;
   }
-  
-  render() {
-    // Hide all screens
-    document.querySelectorAll('.screen').forEach(screen => {
-      screen.classList.remove('active');
-    });
-    
-    // Show current screen
-    const screenElement = document.getElementById(`screen-${this.currentScreen}`);
-    if (screenElement) {
-      screenElement.classList.add('active');
-    }
-    
+
+  /* ─────────────────────────────────────────────────────────── */
+  /* RENDERING */
+  /* ─────────────────────────────────────────────────────────── */
+
+  render(screen, data = {}) {
+    const route = this.routes[screen];
+    const container = document.getElementById('screen-container');
+    const header = document.getElementById('screen-header');
+    const nav = document.getElementById('bottom-nav');
+    const headerBack = document.getElementById('header-back');
+    const headerTitle = document.getElementById('header-title');
+
     // Update header
-    const route = this.routes[this.currentScreen];
-    const header = document.querySelector('.screen-header');
-    const backBtn = document.querySelector('.screen-header-back');
-    const title = document.querySelector('.screen-header-title');
-    
-    if (route?.showHeader) {
-      if (header) header.style.display = 'flex';
-      if (backBtn) backBtn.style.display = this.screenStack.length > 1 ? 'flex' : 'none';
-      if (title) title.textContent = route.title || 'IPOO';
+    if (route.showHeader) {
+      header.style.display = 'flex';
+      headerTitle.textContent = route.title;
+      headerBack.style.display = this.canGoBack() ? 'flex' : 'none';
     } else {
-      if (header) header.style.display = 'none';
+      header.style.display = 'none';
     }
-    
-    // Update bottom navigation
-    const nav = document.querySelector('.bottom-nav');
-    if (route?.showNav) {
-      if (nav) nav.style.display = 'flex';
-      this.updateNavigation();
+
+    // Update navigation
+    if (route.showNav) {
+      nav.style.display = 'flex';
     } else {
-      if (nav) nav.style.display = 'none';
+      nav.style.display = 'none';
     }
-    
+
+    // Render screen content
+    container.innerHTML = '';
+    const screenHTML = screens[screen](data);
+    container.innerHTML = screenHTML;
+
+    // Setup event listeners
+    this.setupEventListeners(screen);
+
     // Scroll to top
-    const content = document.querySelector('.screen-content');
-    if (content) {
-      content.scrollTop = 0;
-    }
+    container.scrollTop = 0;
   }
-  
-  updateNavigation() {
-    const navItems = document.querySelectorAll('.bottom-nav-item');
-    const navMap = {
-      'home': 0,
-      'products': 1,
-      'cart': 2,
-      'orders': 3,
-      'profile': 4,
-    };
-    
-    const navIndex = navMap[this.currentScreen];
-    
-    navItems.forEach((item, index) => {
+
+  setupEventListeners(screen) {
+    // Back button
+    document.getElementById('header-back')?.addEventListener('click', () => this.back());
+
+    // Bottom nav
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', (e) => {
+        const targetScreen = e.currentTarget.getAttribute('data-screen');
+        this.go(targetScreen);
+      });
+    });
+
+    // Update active nav item
+    document.querySelectorAll('.nav-item').forEach(item => {
       item.classList.remove('active');
-      if (index === navIndex) {
+      if (item.getAttribute('data-screen') === screen) {
         item.classList.add('active');
       }
     });
+
+    // Call screen setup function
+    if (screensSetup[screen]) {
+      screensSetup[screen]();
+    }
   }
-  
-  getCurrentRoute() {
-    return this.routes[this.currentScreen];
+
+  /* ─────────────────────────────────────────────────────────── */
+  /* GUARDS */
+  /* ─────────────────────────────────────────────────────────── */
+
+  requireAuth(screen) {
+    if (!store.getAuth().isAuthenticated) {
+      this.go('login');
+      return false;
+    }
+    return true;
+  }
+
+  redirectIfAuth(screen) {
+    if (store.getAuth().isAuthenticated) {
+      this.go('home');
+      return false;
+    }
+    return true;
   }
 }
 
 // Create global router instance
-window.router = new Router();
+const router = new Router();
