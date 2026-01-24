@@ -145,7 +145,8 @@ function createEmptyState(icon, title, description, actionText = null, onAction 
 
 // Form Validation
 function validatePhone(phone) {
-  return /^\+?[0-9]{10,13}$/.test(phone.replace(/\s/g, ''));
+  // Kenyan phone format: +254XXXXXXXXX or 0XXXXXXXXX (second digit must be 7 or 1)
+  return /^(\+254|0)(7|1)\d{8}$/.test(phone.replace(/\s/g, ''));
 }
 
 function validatePIN(pin) {
