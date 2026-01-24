@@ -70,11 +70,12 @@ const setupAssociations = () => {
         as: 'product'
     });
 
-    // User to OTPCode
-    User.hasMany(OTPCode, {
-        foreignKey: 'phone_number',
-        sourceKey: 'phone_number'
-    });
+    // User to OTPCode (loose relationship - only for reference, not enforced)
+    // We don't enforce foreign keys here because OTPCode is created before User exists
+    // User.hasMany(OTPCode, {
+    //     foreignKey: 'phone_number',
+    //     sourceKey: 'phone_number'
+    // });
 
     console.log('✅ Model associations configured');
 };
