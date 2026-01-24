@@ -15,11 +15,15 @@ const User = sequelize.define('User', {
     },
     pin_hash: {
         type: DataTypes.STRING(255),
-        allowNull: false
+        allowNull: true
     },
     shop_name: {
         type: DataTypes.STRING(100),
-        allowNull: false
+        allowNull: true
+    },
+    shop_description: {
+        type: DataTypes.TEXT,
+        allowNull: true
     },
     latitude: DataTypes.DECIMAL(10, 8),
     longitude: DataTypes.DECIMAL(11, 8),

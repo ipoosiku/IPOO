@@ -145,10 +145,125 @@ exports.register = async (req, res, next) => {
     }
 };
 
-// 4. Login
+// 4. Set PIN (after OTP verification)
+exports.setPIN = async (req, res, next) => {
+    try {
+        const { phone_number, pin_code } = req.body;
+
+        // Check if OTP was verified
+        const otp = await OTPCode.findOne({
+            where: { phone_number, verified: true }
+        });
+
+        if (!otp) {
+            return res.status(400).json({
+                success: false,
+                error: 'Please verify OTP first'
+            });
+        }
+
+        // Check if user already has a PIN (prevent re-registration)
+        const existingUser = await User.findOne({ where: { phone_number } });
+        if (existingUser && existingUser.pin_hash) {
+            return res.status(400).json({
+                success: false,
+                error: 'User already registered with this phone number'
+            });
+        }
+
+        // Hash PIN
+        const pin_hash = await hashPassword(pin_code);
+
+        // Create or update user with PIN
+        let user;
+        if (existingUser) {
+            user = await existingUser.update({
+                pin_hash,
+                is_verified: true
+            });
+        } else {
+            user = await User.create({
+                phone_number,
+                pin_hash,
+                is_verified: true
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'PIN set successfully',
+            data: {
+                user_id: user.user_id,
+                phone_number: user.phone_number,
+                message: 'Please complete your shop setup'
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// 5. Complete Setup (shop details)
+exports.completeSetup = async (req, res, next) => {
+    try {
+        const { phone_number, shopName, location, desc, latitude, longitude, address, area, landmark } = req.body;
+
+        // Find user by phone
+        let user = await User.findOne({ where: { phone_number } });
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                error: 'User not found. Please register first'
+            });
+        }
+
+        if (!user.pin_hash) {
+            return res.status(400).json({
+                success: false,
+                error: 'Please set PIN first'
+            });
+        }
+
+        // Update user with shop details
+        user = await user.update({
+            shop_name: shopName || user.shop_name,
+            shop_description: desc || user.shop_description,
+            latitude: latitude || user.latitude,
+            longitude: longitude || user.longitude,
+            address: address || user.address,
+            area: area || user.area,
+            landmark: landmark || user.landmark,
+            status: 'active'
+        });
+
+        // Generate tokens
+        const token = generateToken({ user_id: user.user_id, phone_number });
+        const refreshToken = generateRefreshToken({ user_id: user.user_id });
+
+        res.status(201).json({
+            success: true,
+            message: 'Setup completed successfully',
+            data: {
+                user: {
+                    user_id: user.user_id,
+                    phone_number: user.phone_number,
+                    shop_name: user.shop_name,
+                    status: user.status
+                },
+                token,
+                refreshToken
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// 6. Login
 exports.login = async (req, res, next) => {
     try {
-        const { phone_number, pin } = req.body;
+        const { phone_number, pin_code } = req.body;
 
         // Find user
         const user = await User.findOne({ where: { phone_number } });
@@ -160,7 +275,7 @@ exports.login = async (req, res, next) => {
         }
 
         // Check PIN
-        const isValidPIN = await comparePassword(pin, user.pin_hash);
+        const isValidPIN = await comparePassword(pin_code, user.pin_hash);
         if (!isValidPIN) {
             return res.status(401).json({
                 success: false,

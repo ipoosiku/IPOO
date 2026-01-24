@@ -8,7 +8,8 @@ const router = express.Router();
 // Public routes
 router.post('/send-otp', validateSendOTP, validate, authController.sendOTP);
 router.post('/verify-otp', validateVerifyOTP, validate, authController.verifyOTP);
-router.post('/register', validateRegister, validate, authController.register);
+router.post('/set-pin', authController.setPIN);
+router.post('/complete-setup', authController.completeSetup);
 router.post('/login', authController.login);
 router.post('/refresh-token', authController.refreshToken);
 
